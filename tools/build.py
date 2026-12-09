@@ -333,10 +333,10 @@ def main():
     frame = [min(pos[k][0] for k in xk) - 400, min(pos[k][1] for k in xk) - 900,
              max(pos[k][0] + sizes[k][0] for k in xk) + 400, max(pos[k][1] + sizes[k][1] for k in xk) + 400]
     notes = [
-        {"x": start[0], "y": start[1], "t": "▼ START — you fall in here", "c": "start"},
+        {"x": start[0], "y": start[1], "t": "▼ YOU FELL HERE", "c": "start"},
         {"x": surface[0], "y": surface[1], "t": "THE SURFACE ▲", "c": "end"},
         {"x": frame[0] + 60, "y": frame[1] + 420,
-         "t": "10th Anniversary extras · not connected", "c": "extra"},
+         "t": "10th Anniversary extras", "c": "extra"},
     ]
 
     data = {

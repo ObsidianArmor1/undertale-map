@@ -9,7 +9,7 @@ Open it at the GitHub Pages address for this repository.
 
 - Area maps and marker text: [Undertale Wiki](https://undertale.fandom.com/) contributors, CC BY-SA 4.0.
 - UNDERTALE © Toby Fox. This is an unofficial fan project, not affiliated with or endorsed by Toby Fox.
-- Map rendering: [Leaflet](https://leafletjs.com/) (BSD-2-Clause). Font: VT323 (SIL OFL).
+- Map rendering: [Leaflet](https://leafletjs.com/) (BSD-2-Clause). Font: Pixel Operator by Jayvee Enaguas (CC0).
 
 ## Running locally
 

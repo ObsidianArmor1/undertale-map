@@ -25,7 +25,7 @@
     inertiaDeceleration: 2500,
     easeLinearity: 0.15,
   });
-  L.control.zoom({ position: "topleft", zoomInTitle: "Zoom in", zoomOutTitle: "Zoom out" }).addTo(map);
+  L.control.zoom({ position: "bottomright", zoomInTitle: "Zoom in", zoomOutTitle: "Zoom out" }).addTo(map);
 
   // ---------------------------------------------------------------- smooth wheel / pinch zoom
   // Leaflet's built-in wheel zoom jumps in fixed steps with a debounce. This one eases the
@@ -220,77 +220,107 @@
     elevator: { color: "#ffde00", weight: 3, opacity: 0.8, dashArray: "10 8" },
     boat: { color: "#5fb8ff", weight: 3, opacity: 0.55, dashArray: "2 12", lineCap: "round", smoothFactor: 2 },
   };
+  // what the SHOW tab can switch on and off; remembered between visits
+  const saved = (() => { try { return JSON.parse(localStorage.getItem("utmap-show")) || {}; } catch { return {}; } })();
+  const save = () => { try { localStorage.setItem("utmap-show", JSON.stringify({ layers: [...shownLayers], groups: [...visibleGroups] })); } catch {} };
+
   const route = L.layerGroup(
     D.links.map((l) => {
       const line = L.polyline(l.p.map(([x, y]) => toLL(x, y)), { ...LINK_STYLE[l.t], className: "link link-" + l.t });
       line.bindTooltip(esc(l.n), { className: "pin-tip", sticky: true });
       return line;
     })
-  ).addTo(map);
+  );
+  const labels = L.layerGroup();
   for (const n of D.notes) {
     L.marker(toLL(n.x, n.y), {
       icon: L.divIcon({ className: "map-note " + n.c, html: `<div>${esc(n.t)}</div>`, iconSize: [0, 0] }),
       keyboard: false, interactive: false, zIndexOffset: -1000,
-    }).addTo(route);
+    }).addTo(labels);
   }
   const [fx0, fy0, fx1, fy1] = D.frame;
   L.rectangle(L.latLngBounds(toLL(fx0, fy1), toLL(fx1, fy0)), {
     color: "#777", weight: 2, dashArray: "6 8", fill: false, interactive: false,
-  }).addTo(route);
-  $("#route-toggle").addEventListener("change", (e) => (e.target.checked ? route.addTo(map) : route.remove()));
+  }).addTo(labels);
 
   // ---------------------------------------------------------------- area labels + list
-  let step = 0;
   const areaList = $("#areas");
   let extraHeadAdded = false;
   for (const r of D.regions) {
-    const n = r.extra ? "+" : String(++step);
     const label = L.marker(toLL(r.l[0], r.l[1]), {
       icon: L.divIcon({
         className: "area-label" + (r.extra ? " extra" : "") + (r.l[2] ? " below" : ""),
-        html: `<div><b>${n}</b>${esc(shortTitle(r))}</div>`,
+        html: `<div>${esc(shortTitle(r))}</div>`,
         iconSize: [0, 0],
       }),
       keyboard: false,
       zIndexOffset: -1000,
-    }).addTo(map);
+    }).addTo(labels);
     label.on("click", () => goToRegion(r));
 
     if (r.extra && !extraHeadAdded) {
       extraHeadAdded = true;
-      const head = document.createElement("li");
-      head.className = "extra-head";
-      head.textContent = "Extras from the 10th Anniversary stream (no markers)";
-      areaList.append(head);
+      areaList.append(li("10TH ANNIVERSARY EXTRAS", "head"));
     }
-    const li = document.createElement("li");
-    li.dataset.k = r.k;
-    if (r.extra) li.classList.add("extra");
-    li.innerHTML = `${esc(shortTitle(r))}<small>${esc(r.b)}</small>`;
-    li.addEventListener("click", () => goToRegion(r));
-    areaList.append(li);
+    const item = li(shortTitle(r));
+    item.dataset.k = r.k;
+    item.title = r.b;
+    item.addEventListener("click", () => goToRegion(r));
+    areaList.append(item);
+  }
+
+  function li(text, cls) {
+    const el = document.createElement("li");
+    if (cls) el.className = cls;
+    el.innerHTML = `<span class="name">${esc(text)}</span>`;
+    return el;
   }
 
   function shortTitle(r) {
     return r.t.replace(" (10th Anniversary)", "");
   }
 
-  // keep fitted views clear of the side panel when it is open
-  function fitPad() {
-    const open = !document.body.classList.contains("panel-closed") && !matchMedia("(max-width: 640px)").matches;
-    return { paddingTopLeft: [open ? $("#panel").offsetWidth + 40 : 40, 60], paddingBottomRight: [40, 40] };
+  const LAYERS = [
+    { k: "labels", t: "Area names", layer: labels },
+    { k: "paths", t: "Paths between areas", layer: route },
+  ];
+  const shownLayers = new Set(saved.layers || LAYERS.map((l) => l.k));
+  const layerList = $("#layers");
+  for (const l of LAYERS) {
+    const item = li(l.t);
+    item.dataset.k = l.k;
+    item.addEventListener("click", () => {
+      shownLayers.has(l.k) ? shownLayers.delete(l.k) : shownLayers.add(l.k);
+      syncLayers(); save();
+    });
+    layerList.append(item);
   }
+  function syncLayers() {
+    for (const l of LAYERS) {
+      const on = shownLayers.has(l.k);
+      on ? l.layer.addTo(map) : l.layer.remove();
+      layerList.querySelector(`[data-k="${l.k}"]`).classList.toggle("off", !on);
+    }
+  }
+  syncLayers();
+
+  // keep fitted views clear of the menu boxes
+  function fitPad() {
+    if (isPhone()) return { paddingTopLeft: [30, $("#ui").getBoundingClientRect().bottom + 20], paddingBottomRight: [30, 30] };
+    return { paddingTopLeft: [$("#ui").getBoundingClientRect().right + 40, 50], paddingBottomRight: [80, 50] };
+  }
+  function isPhone() { return matchMedia("(max-width: 640px)").matches; }
 
   function goToRegion(r) {
     const opts = { ...fitPad(), duration: 0.8, maxZoom: ZMAX - 1 };
     const t = map._getBoundsCenterZoom(regionBounds(r), opts);
     prefetchView(t.center, t.zoom);
     map.flyToBounds(regionBounds(r), opts);
-    if (matchMedia("(max-width: 640px)").matches) setPanel(false);
+    if (isPhone()) openTab(null);
   }
 
   // ---------------------------------------------------------------- markers
-  const visibleGroups = new Set(D.groups.map((g) => g.k).filter((k) => k !== "signs" && k !== "calls"));
+  const visibleGroups = new Set(saved.groups || D.groups.map((g) => g.k).filter((k) => k !== "signs" && k !== "calls"));
   const groupLayers = {};
   const markerObjs = [];
   const pinsRoot = L.layerGroup();
@@ -334,8 +364,8 @@
       const on = visibleGroups.has(g.k);
       if (on && !pinsRoot.hasLayer(groupLayers[g.k])) pinsRoot.addLayer(groupLayers[g.k]);
       if (!on && pinsRoot.hasLayer(groupLayers[g.k])) pinsRoot.removeLayer(groupLayers[g.k]);
-      const cb = document.querySelector(`#groups input[value="${g.k}"]`);
-      if (cb) cb.checked = on;
+      const item = document.querySelector(`#groups li[data-k="${g.k}"]`);
+      if (item) item.classList.toggle("off", !on);
     }
   }
 
@@ -344,20 +374,20 @@
   const groupList = $("#groups");
   for (const g of D.groups) {
     if (!counts[g.k]) continue;
-    const li = document.createElement("li");
-    li.innerHTML = `<label><input type="checkbox" value="${g.k}">
-      <span class="dot" style="--c:${g.c}">${g.i}</span>${esc(g.t)} <small>${counts[g.k]}</small></label>`;
-    li.querySelector("input").addEventListener("change", (e) => {
-      e.target.checked ? visibleGroups.add(g.k) : visibleGroups.delete(g.k);
-      syncGroups();
+    const item = document.createElement("li");
+    item.dataset.k = g.k;
+    item.innerHTML = `<span class="dot" style="--c:${g.c}">${g.i}</span><span class="name">${esc(g.t)}</span><small>${counts[g.k]}</small>`;
+    item.addEventListener("click", () => {
+      visibleGroups.has(g.k) ? visibleGroups.delete(g.k) : visibleGroups.add(g.k);
+      syncGroups(); save();
     });
-    groupList.append(li);
+    groupList.append(item);
   }
   document.querySelectorAll("[data-all]").forEach((b) =>
     b.addEventListener("click", () => {
       visibleGroups.clear();
       if (b.dataset.all === "1") D.groups.forEach((g) => visibleGroups.add(g.k));
-      syncGroups();
+      syncGroups(); save();
     })
   );
   syncGroups();
@@ -377,7 +407,7 @@
     const q = searchBox.value.trim().toLowerCase();
     results.innerHTML = "";
     sel = -1;
-    if (!q) { results.hidden = true; hits = []; return; }
+    if (!q) { hits = []; return; }
     const terms = q.split(/\s+/);
     hits = [];
     index.forEach((ix, i) => {
@@ -392,16 +422,15 @@
     });
     hits.sort((a, b) => b[0] - a[0] || D.markers[a[1]].n.localeCompare(D.markers[b[1]].n));
     hits = hits.slice(0, 80).map((h) => h[1]);
-    if (!hits.length) results.innerHTML = `<li class="none">No matches.</li>`;
+    if (!hits.length) results.innerHTML = `<li class="none">Nothing like that here.</li>`;
     for (const i of hits) {
       const m = D.markers[i];
       const g = groupsByKey[m.g];
-      const li = document.createElement("li");
-      li.innerHTML = `<span class="dot" style="--c:${g.c}">${g.i}</span>${esc(m.n)}<small>${esc(regionsByKey[m.r].t)}</small>`;
-      li.addEventListener("click", () => focusMarker(i));
-      results.append(li);
+      const item = document.createElement("li");
+      item.innerHTML = `<span class="dot" style="--c:${g.c}">${g.i}</span><span class="name">${esc(m.n)}</span><small>${esc(shortTitle(regionsByKey[m.r]))}</small>`;
+      item.addEventListener("click", () => focusMarker(i));
+      results.append(item);
     }
-    results.hidden = false;
   }
 
   function focusMarker(i) {
@@ -419,7 +448,7 @@
       const el = mk.getElement();
       if (el) { el.classList.add("hot"); setTimeout(() => el.classList.remove("hot"), 1500); }
     });
-    if (matchMedia("(max-width: 640px)").matches) setPanel(false);
+    if (isPhone()) openTab(null);
   }
 
   searchBox.addEventListener("input", runSearch);
@@ -439,18 +468,23 @@
   });
 
   // ---------------------------------------------------------------- panel, keys, HUD, hash
-  function setPanel(open) {
-    document.body.classList.toggle("panel-closed", !open);
-    $("#panel-toggle").setAttribute("aria-expanded", String(open));
+  const sheet = $("#sheet");
+  function openTab(tab) {
+    sheet.hidden = !tab;
+    if (tab) sheet.dataset.tab = tab;
+    document.querySelectorAll("#menu button").forEach((b) => b.classList.toggle("on", b.dataset.tab === tab));
+    if (tab === "find") setTimeout(() => searchBox.focus(), 0);
   }
-  $("#panel-toggle").addEventListener("click", () => setPanel(document.body.classList.contains("panel-closed")));
-  if (matchMedia("(max-width: 640px)").matches) setPanel(false);
+  document.querySelectorAll("#menu button").forEach((b) =>
+    b.addEventListener("click", () => openTab(sheet.hidden || sheet.dataset.tab !== b.dataset.tab ? b.dataset.tab : null))
+  );
+  if (!isPhone()) openTab("areas");
 
   document.addEventListener("keydown", (e) => {
     if (e.target.matches("input")) return;
-    if (e.key === "/") { e.preventDefault(); setPanel(true); searchBox.focus(); }
+    if (e.key === "/") { e.preventDefault(); openTab("find"); }
     else if (e.key === "0") overview();
-    else if (e.key === "Escape") map.closePopup();
+    else if (e.key === "Escape") { map.closePopup(); openTab(null); }
   });
 
   function overview() {
@@ -479,7 +513,7 @@
     bodyCls.toggle("pins-small", z < ZMAX - 1.5);
     // nearest-neighbour only when magnifying past 1:1; smooth filtering when tiles are shrunk
     bodyCls.toggle("tiles-px", z > ZMAX - 0.25);
-    $("#hud-zoom").textContent = Math.round(Math.pow(2, z - ZMAX) * 100) + "%";
+    $("#where-zoom").textContent = "ZOOM " + Math.round(Math.pow(2, z - ZMAX) * 100) + "%";
   }
   pinsRoot.addTo(map);
   map.on("zoom", onZoomFrame);
@@ -489,7 +523,7 @@
     onZoomFrame();
     const c = fromLL(map.getCenter());
     const r = regionAt(c);
-    $("#hud-area").textContent = r ? r.t : "";
+    $("#where-name").textContent = r ? shortTitle(r) : "UNDERGROUND";
     document.querySelectorAll("#areas li[data-k]").forEach((li) => li.classList.toggle("here", !!r && li.dataset.k === r.k));
     history.replaceState(null, "", `#${+z.toFixed(2)}/${Math.round(c.x)}/${Math.round(c.y)}`);
   }

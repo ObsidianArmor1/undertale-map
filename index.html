@@ -3,51 +3,47 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Undertale World Map Explorer</title>
+<title>Undertale World Map</title>
+<link rel="preload" href="vendor/PixelOperator.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="style.css?v=7">
+<link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
 <div id="map" aria-label="Undertale world map"></div>
 
-<button id="panel-toggle" class="ut-btn" aria-controls="panel" aria-expanded="true" title="Toggle panel">&#9776;</button>
-
-<aside id="panel">
-  <header>
-    <h1>UNDERTALE<span>World Map</span></h1>
-    <p class="spoiler">&#9829; Spoilers for every route, including Genocide and True Pacifist.</p>
-  </header>
-
-  <div class="search">
-    <input id="search" type="search" placeholder="Search items, NPCs, puzzles…  ( / )" autocomplete="off" spellcheck="false">
-    <ol id="results" hidden></ol>
+<div id="ui">
+  <div class="col">
+    <div class="box" id="where">
+      <div id="where-name">UNDERGROUND</div>
+      <div id="where-zoom" class="dim"></div>
+    </div>
+    <nav class="box" id="menu" aria-label="Map menu">
+      <button data-tab="areas">AREAS</button>
+      <button data-tab="find">FIND</button>
+      <button data-tab="show">SHOW</button>
+    </nav>
   </div>
 
-  <section>
-    <h2>Areas <small>in the order you reach them</small></h2>
-    <ol id="areas"></ol>
-  </section>
+  <div class="box" id="sheet" hidden>
+    <div class="tab" data-tab="areas">
+      <ul class="list" id="areas"></ul>
+    </div>
+    <div class="tab" data-tab="find">
+      <input id="search" type="search" placeholder="Item, NPC, puzzle…" autocomplete="off" spellcheck="false">
+      <ul class="list" id="results"></ul>
+    </div>
+    <div class="tab" data-tab="show">
+      <ul class="list" id="layers"></ul>
+      <div class="bulk"><button data-all="1">ALL</button><button data-all="0">NONE</button></div>
+      <ul class="list" id="groups"></ul>
+    </div>
+  </div>
+</div>
 
-  <section>
-    <h2>Markers
-      <span class="bulk"><button data-all="1">all</button> · <button data-all="0">none</button></span>
-    </h2>
-    <ul id="groups"></ul>
-    <label class="opt"><input type="checkbox" id="route-toggle" checked> Show paths, elevator and boat between areas</label>
-  </section>
-
-  <footer>
-    Area maps and marker notes: <a href="https://undertale.wiki/" target="_blank" rel="noopener">Undertale Wiki</a>
-    (<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>).
-    UNDERTALE © Toby Fox. Unofficial fan viewer.
-    <div class="keys">Drag to pan · scroll to zoom · <kbd>/</kbd> search · <kbd>0</kbd> overview</div>
-  </footer>
-</aside>
-
-<div id="hud"><span id="hud-area"></span><span id="hud-zoom"></span></div>
+<div id="credit">Map art: <a href="https://undertale.wiki/" target="_blank" rel="noopener">Undertale Wiki</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA</a>) · UNDERTALE © Toby Fox · fan-made</div>
 
 <script src="vendor/leaflet.js"></script>
-<script src="data.js?v=7"></script>
-<script src="app.js?v=7"></script>
+<script src="data.js?v=8"></script>
+<script src="app.js?v=8"></script>
 </body>
 </html>

@@ -106,6 +106,8 @@ def wiki_url(article):
 
 
 def wikitext_to_html(text):
+    # drop wrapper tags such as <poem>; their text stays
+    text = re.sub(r"</?(poem|nowiki|center|small|big|span|div|u|s)\b[^>]*>", "", text, flags=re.I)
     out = html.escape(text, quote=False)
     out = re.sub(r"\{\{[^{}]*\}\}", "", out)
 
@@ -118,6 +120,9 @@ def wikitext_to_html(text):
     out = re.sub(r"\[(https?://\S+) ([^\]]+)\]", r'<a href="\1" target="_blank" rel="noopener">\2</a>', out)
     out = re.sub(r"'''(.+?)'''", r"<b>\1</b>", out)
     out = re.sub(r"''(.+?)''", r"<i>\1</i>", out)
+    # leftovers from unbalanced markup on the wiki
+    out = out.replace("''", "").replace("[[", "").replace("]]", "")
+    out = re.sub(r"^'(?=\()", "", out)
     return out.replace("\n", "<br>")
 
 

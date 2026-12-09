@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Undertale World Map Explorer</title>
+<link rel="stylesheet" href="vendor/leaflet.css">
+<link rel="stylesheet" href="style.css?v=7">
+</head>
+<body>
+<div id="map" aria-label="Undertale world map"></div>
+
+<button id="panel-toggle" class="ut-btn" aria-controls="panel" aria-expanded="true" title="Toggle panel">&#9776;</button>
+
+<aside id="panel">
+  <header>
+    <h1>UNDERTALE<span>World Map</span></h1>
+    <p class="spoiler">&#9829; Spoilers for every route, including Genocide and True Pacifist.</p>
+  </header>
+
+  <div class="search">
+    <input id="search" type="search" placeholder="Search items, NPCs, puzzles…  ( / )" autocomplete="off" spellcheck="false">
+    <ol id="results" hidden></ol>
+  </div>
+
+  <section>
+    <h2>Areas <small>in the order you reach them</small></h2>
+    <ol id="areas"></ol>
+  </section>
+
+  <section>
+    <h2>Markers
+      <span class="bulk"><button data-all="1">all</button> · <button data-all="0">none</button></span>
+    </h2>
+    <ul id="groups"></ul>
+    <label class="opt"><input type="checkbox" id="route-toggle" checked> Show paths, elevator and boat between areas</label>
+  </section>
+
+  <footer>
+    Area maps and marker notes: <a href="https://undertale.wiki/" target="_blank" rel="noopener">Undertale Wiki</a>
+    (<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>).
+    UNDERTALE © Toby Fox. Unofficial fan viewer.
+    <div class="keys">Drag to pan · scroll to zoom · <kbd>/</kbd> search · <kbd>0</kbd> overview</div>
+  </footer>
+</aside>
+
+<div id="hud"><span id="hud-area"></span><span id="hud-zoom"></span></div>
+
+<script src="vendor/leaflet.js"></script>
+<script src="data.js?v=7"></script>
+<script src="app.js?v=7"></script>
+</body>
+</html>
